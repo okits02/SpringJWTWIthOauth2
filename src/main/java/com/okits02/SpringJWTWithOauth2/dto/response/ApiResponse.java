@@ -1,6 +1,10 @@
 package com.okits02.SpringJWTWithOauth2.dto.response;
 
-import lombok.*;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
 @Data
@@ -9,7 +13,15 @@ import lombok.experimental.FieldDefaults;
 @Builder
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class ApiResponse<T> {
-    int code;
+
+    /**
+     * Ma nghiep vu. Mac dinh 200 cho response thanh cong;
+     * {@code GlobalExceptionHandler} ghi de bang {@code ErrorCode.getCode()} khi co loi.
+     */
+    @Builder.Default
+    int code = 200;
+
     String message;
+
     T result;
 }

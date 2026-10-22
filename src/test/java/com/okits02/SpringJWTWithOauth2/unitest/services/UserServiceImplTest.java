@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -18,6 +19,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -68,8 +70,15 @@ class UserServiceImplTest {
     @Test
     void save_whenUserExists_throwsUserExists() {
         UserRequest request = buildUserRequest("alice01", "Strong1!");
-        when(userRepository.findByUserName("alice01"))
-                .thenReturn(Optional.of(Users.builder().build()));
+        Users newUser = Users.builder().userName("alice01").build();
+        Role userRole = Role.builder().name(PredefinedRole.ROLE_USER).build();
+
+        when(userMapper.toUser(request)).thenReturn(newUser);
+        when(passwordEncoder.encode("Strong1!")).thenReturn("encoded-password");
+        when(roleRepository.findById(PredefinedRole.ROLE_USER)).thenReturn(Optional.of(userRole));
+        // unique constraint o DB la thu chan trung, khong con pre-check findByUserName
+        when(userRepository.save(any(Users.class)))
+                .thenThrow(new DataIntegrityViolationException("Duplicate entry for key 'uk_users_user_name'"));
 
         assertThatThrownBy(() -> userService.save(request))
                 .isInstanceOf(AppException.class)
@@ -84,7 +93,6 @@ class UserServiceImplTest {
         Role userRole = Role.builder().name(PredefinedRole.ROLE_USER).build();
         UserResponse expected = UserResponse.builder().userName("alice01").build();
 
-        when(userRepository.findByUserName("alice01")).thenReturn(Optional.empty());
         when(userMapper.toUser(request)).thenReturn(newUser);
         when(passwordEncoder.encode("Strong1!")).thenReturn("encoded-password");
         when(roleRepository.findById(PredefinedRole.ROLE_USER)).thenReturn(Optional.of(userRole));
@@ -215,13 +223,14 @@ class UserServiceImplTest {
     }
 
     @Test
-    void changePassword_currentImplementationReturnsNull() {
+    void changePassword_currentImplementationIsNoOp() {
         ChangePassDTO request =
                 ChangePassDTO.builder().oldPassword("old").newPassword("new").build();
 
-        ChangePassDTO result = userService.changePassword(request);
+        // Stub chua implement: khong nem, cung khong cham vao repository.
+        userService.changePassword(request);
 
-        assertThat(result).isNull();
+        verifyNoInteractions(userRepository);
     }
 
     private void setAuthentication(String username) {
@@ -242,7 +251,6 @@ class UserServiceImplTest {
     private UserUpdateRequest buildUserUpdateRequest(String username) {
         UserUpdateRequest request = new UserUpdateRequest();
         request.setUsername(username);
-        request.setPassword("Strong1!");
         request.setEmail(username + "@gmail.com");
         request.setPhone("0968623160");
         request.setRoles(Set.of(RoleDTO.builder().name("ADMIN").build()));
@@ -251,7 +259,7 @@ class UserServiceImplTest {
 
     private UserInfoDTO buildUserInfoDTO(String username) {
         UserInfoDTO dto = new UserInfoDTO();
-        dto.setUsername(username);
+        dto.setUserName(username);
         dto.setEmail(username + "@gmail.com");
         dto.setPhone("0968623160");
         return dto;

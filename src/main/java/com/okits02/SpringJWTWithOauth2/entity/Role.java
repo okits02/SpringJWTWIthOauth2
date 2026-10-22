@@ -5,23 +5,37 @@ import java.util.HashSet;
 import java.util.Set;
 
 import jakarta.persistence.*;
-import lombok.*;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.FieldDefaults;
 
 @Entity
-@Table
+@Table(name = "role")
 @NoArgsConstructor
 @AllArgsConstructor
-@Data
+@Getter
+@Setter
 @Builder
+@EqualsAndHashCode(of = "name")
+@ToString(exclude = "permissions")
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class Role implements Serializable {
     private static final long serialVersionUID = 1L;
 
     @Id
+    @Column(name = "name", nullable = false, updatable = false)
     String name;
 
-    @ManyToMany(fetch = FetchType.EAGER)
+    @Column(name = "description")
+    String description;
+
+    @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "role_permissions",
             joinColumns = @JoinColumn(name = "role_name"),

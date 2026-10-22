@@ -45,10 +45,7 @@ public class AuthenticationController {
     @PostMapping("/logout")
     ApiResponse<Void> logout(@RequestBody LogoutRequest request) {
         authenticationService.logout(request);
-        return ApiResponse.<Void>builder()
-                .code(200)
-                .message("Successfully logged out")
-                .build();
+        return ApiResponse.<Void>builder().message("Successfully logged out").build();
     }
 
     @PostMapping("/introspect")

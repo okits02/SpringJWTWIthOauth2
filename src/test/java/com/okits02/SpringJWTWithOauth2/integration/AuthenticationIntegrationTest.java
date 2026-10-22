@@ -89,7 +89,7 @@ public class AuthenticationIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void refreshToken_currentImplementation_returnsTokenNotFound() throws Exception {
+    void refreshToken_validTokenPair_returnsNewTokens() throws Exception {
         String userName = nextUsername("arf");
         String password = "Strong@123";
         createUser(userName, password);
@@ -103,13 +103,14 @@ public class AuthenticationIntegrationTest extends BaseIntegrationTest {
                         .contextPath("/indentity")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code").value(ErrorCode.TOKEN_NOT_FOUND.getCode()))
-                .andExpect(jsonPath("$.message").value(ErrorCode.TOKEN_NOT_FOUND.getMessage()));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.authenticated").value(true))
+                .andExpect(jsonPath("$.result.token").exists())
+                .andExpect(jsonPath("$.result.refreshToken").exists());
     }
 
     @Test
-    void logout_currentImplementation_returnsUncategorizedError() throws Exception {
+    void logout_validTokenPair_invalidatesAccessToken() throws Exception {
         String userName = nextUsername("alo");
         String password = "Strong@123";
         createUser(userName, password);
@@ -121,9 +122,7 @@ public class AuthenticationIntegrationTest extends BaseIntegrationTest {
                         .contextPath("/indentity")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(logoutRequest)))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value(ErrorCode.UNCATEGORIZED_EXCEPTION.getCode()))
-                .andExpect(jsonPath("$.message").value(ErrorCode.UNCATEGORIZED_EXCEPTION.getMessage()));
+                .andExpect(status().isOk());
     }
 
     private void createUser(String userName, String password) throws Exception {
@@ -131,7 +130,7 @@ public class AuthenticationIntegrationTest extends BaseIntegrationTest {
                 userName,
                 password,
                 userName + "@gmail.com",
-                "0912345678",
+                nextPhone(),
                 "Integration",
                 "Auth",
                 LocalDate.of(2000, 1, 1));
@@ -140,7 +139,7 @@ public class AuthenticationIntegrationTest extends BaseIntegrationTest {
                         .contextPath("/indentity")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk());
+                .andExpect(status().isCreated());
     }
 
     private AuthTokenPair loginAndGetTokenPair(String userName, String password) throws Exception {

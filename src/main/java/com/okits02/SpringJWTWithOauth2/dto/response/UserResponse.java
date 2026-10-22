@@ -1,5 +1,6 @@
 package com.okits02.SpringJWTWithOauth2.dto.response;
 
+import java.time.LocalDate;
 import java.util.Set;
 
 import com.okits02.SpringJWTWithOauth2.dto.RoleDTO;
@@ -19,6 +20,6 @@ public class UserResponse {
     String phone;
     String firstName;
     String lastName;
-    String dob;
+    LocalDate dob;
     Set<RoleDTO> roles;
 }

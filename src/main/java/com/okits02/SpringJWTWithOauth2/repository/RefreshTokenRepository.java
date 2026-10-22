@@ -6,7 +6,7 @@ import org.springframework.data.repository.CrudRepository;
 
 import com.okits02.SpringJWTWithOauth2.entity.RefreshToken;
 
-public interface RefreshTokenRepository extends CrudRepository<RefreshToken, Long> {
+public interface RefreshTokenRepository extends CrudRepository<RefreshToken, String> {
 
     Optional<RefreshToken> findByToken(String token);
 

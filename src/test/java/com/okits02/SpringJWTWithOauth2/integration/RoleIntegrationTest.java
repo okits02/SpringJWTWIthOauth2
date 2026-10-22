@@ -20,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.okits02.SpringJWTWithOauth2.dto.PermissionDTO;
 import com.okits02.SpringJWTWithOauth2.dto.RoleDTO;
@@ -61,7 +62,7 @@ public class RoleIntegrationTest extends BaseIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .header("Authorization", "Bearer " + accessToken)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.result.name").value(roleName));
 
@@ -69,6 +70,7 @@ public class RoleIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
+    @Transactional
     void updateRole_success_updatesPermissions() throws Exception {
         String roleName = nextRoleName();
         String permissionName = nextPermissionName();
@@ -155,6 +157,7 @@ public class RoleIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
+    @Transactional
     void addPermissionToRole_success_appendsPermission() throws Exception {
         String roleName = nextRoleName();
         String permissionName = nextPermissionName();
@@ -175,7 +178,7 @@ public class RoleIntegrationTest extends BaseIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .header("Authorization", "Bearer " + accessToken)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.result.name").value(roleName))
                 .andExpect(jsonPath("$.result.permissions[*].name", hasItem(permissionName)));
@@ -196,7 +199,7 @@ public class RoleIntegrationTest extends BaseIntegrationTest {
                 userName,
                 password,
                 userName + "@gmail.com",
-                "0912345678",
+                nextPhone(),
                 "Integration",
                 "Role",
                 LocalDate.of(2000, 1, 1));
@@ -205,7 +208,7 @@ public class RoleIntegrationTest extends BaseIntegrationTest {
                         .contextPath("/indentity")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk());
+                .andExpect(status().isCreated());
 
         AuthenticationRequest authenticationRequest = new AuthenticationRequest(userName, password);
 

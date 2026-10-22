@@ -54,7 +54,7 @@ class PermissionControllerTest {
         mockMvc.perform(post("/permissions")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.result.name").value("USER_READ"))
                 .andExpect(jsonPath("$.result.description").value("Read user data"));

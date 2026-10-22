@@ -17,7 +17,6 @@ public interface UserMapper {
 
     UserResponse toUserResponse(Users user);
 
-    @Mapping(source = "userName", target = "username")
     UserInfoDTO toUserInfoDTO(Users user);
 
     @Mapping(target = "roles", ignore = true)

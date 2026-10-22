@@ -2,6 +2,7 @@ package com.okits02.SpringJWTWithOauth2.controller;
 
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -23,8 +24,10 @@ public class PermissionController {
 
     @PreAuthorize("hasAuthority('ALL')")
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     ApiResponse<PermissionDTO> save(@RequestBody @Valid PermissionDTO request) {
         return ApiResponse.<PermissionDTO>builder()
+                .code(HttpStatus.CREATED.value())
                 .result(permissionService.save(request))
                 .build();
     }

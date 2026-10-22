@@ -3,6 +3,8 @@ package com.okits02.SpringJWTWithOauth2.unitest.controller;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -64,9 +66,9 @@ class UserControllerTest {
         mockMvc.perform(post("/users")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.code").value(201))
                 .andExpect(jsonPath("$.message").value("Resister user successfully!"))
                 .andExpect(jsonPath("$.result.id").value(response.getId()))
                 .andExpect(jsonPath("$.result.userName").value(response.getUserName()))
@@ -79,7 +81,7 @@ class UserControllerTest {
     @Test
     void createUser_invalidPassword_returnsValidationErrorAndNoServiceCall() throws Exception {
         UserRequest request = buildValidUserRequest();
-        request.setPassword("weakpass");
+        request.setPassword("weak");
 
         mockMvc.perform(post("/users")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -214,16 +216,16 @@ class UserControllerTest {
     }
 
     @Test
-    void changePassword_validRequest_returnsChangedPasswordPayload() throws Exception {
+    void changePassword_validRequest_returnsSuccessWithoutEchoingPasswords() throws Exception {
         ChangePassDTO request = buildChangePassRequest();
-        when(userService.changePassword(any(ChangePassDTO.class))).thenReturn(request);
+        doNothing().when(userService).changePassword(any(ChangePassDTO.class));
 
-        mockMvc.perform(put("/users/change-password")
+        mockMvc.perform(put("/users/me/password")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.result.oldPassword").value(request.getOldPassword()))
-                .andExpect(jsonPath("$.result.newPassword").value(request.getNewPassword()));
+                .andExpect(jsonPath("$.result").doesNotExist())
+                .andExpect(jsonPath("$.message").value("Change password successfully!"));
 
         verify(userService).changePassword(any(ChangePassDTO.class));
     }
@@ -231,10 +233,9 @@ class UserControllerTest {
     @Test
     void changePassword_unauthenticated_returnsUnauthorized() throws Exception {
         ChangePassDTO request = buildChangePassRequest();
-        when(userService.changePassword(any(ChangePassDTO.class)))
-                .thenThrow(new AppException(ErrorCode.UNAUTHENTICATED));
+        doThrow(new AppException(ErrorCode.UNAUTHENTICATED)).when(userService).changePassword(any(ChangePassDTO.class));
 
-        mockMvc.perform(put("/users/change-password")
+        mockMvc.perform(put("/users/me/password")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isUnauthorized())
@@ -252,7 +253,7 @@ class UserControllerTest {
         mockMvc.perform(get("/users/me"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.result.username").value(info.getUsername()))
+                .andExpect(jsonPath("$.result.userName").value(info.getUserName()))
                 .andExpect(jsonPath("$.result.email").value(info.getEmail()))
                 .andExpect(jsonPath("$.result.phone").value(info.getPhone()));
 
@@ -350,7 +351,7 @@ class UserControllerTest {
     private UserRequest buildValidUserRequest() {
         UserRequest request = new UserRequest();
         request.setUsername("alice01");
-        request.setPassword("Strong1!");
+        request.setPassword("Strong@123");
         request.setEmail("alice01@gmail.com");
         request.setPhone("0968623160");
         request.setFirstName("Alice");
@@ -362,7 +363,6 @@ class UserControllerTest {
     private UserUpdateRequest buildValidUserUpdateRequest() {
         UserUpdateRequest request = new UserUpdateRequest();
         request.setUsername("update01");
-        request.setPassword("Newpass1!");
         request.setEmail("update01@gmail.com");
         request.setPhone("0977777777");
         request.setFirstName("Updated");
@@ -374,7 +374,7 @@ class UserControllerTest {
 
     private UserInfoDTO buildValidUserInfo() {
         UserInfoDTO info = new UserInfoDTO();
-        info.setUsername("profile1");
+        info.setUserName("profile1");
         info.setEmail("profile1@gmail.com");
         info.setPhone("0988888888");
         info.setFirstName("Profile");
@@ -398,7 +398,7 @@ class UserControllerTest {
                 .phone("0968623160")
                 .firstName("First")
                 .lastName("Last")
-                .dob(String.valueOf(LocalDate.of(2000, 1, 1)))
+                .dob(LocalDate.of(2000, 1, 1))
                 .roles(Set.of(RoleDTO.builder().name("USER").build()))
                 .build();
     }

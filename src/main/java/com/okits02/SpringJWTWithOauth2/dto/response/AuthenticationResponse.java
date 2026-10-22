@@ -16,5 +16,5 @@ public class AuthenticationResponse {
     Boolean authenticated;
     String token;
     String refreshToken;
-    Set<RoleDTO> role;
+    Set<RoleDTO> roles;
 }

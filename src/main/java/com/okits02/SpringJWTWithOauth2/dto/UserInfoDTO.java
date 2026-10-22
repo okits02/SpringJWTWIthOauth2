@@ -11,15 +11,11 @@ import lombok.experimental.FieldDefaults;
 @Data
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class UserInfoDTO {
-    @RegexConstraint(min = 6, max = 10, message = "INVALID_USERNAME")
-    String username;
-
-    @RegexConstraint(pattern = "^[A-Za-z0-9._%+-]+@gmail\\.com$", message = "INVALID_EMAIL")
-    String email;
-
     @RegexConstraint(min = 9, max = 10, pattern = "^(03|05|07|08|09)\\d+$", message = "INVALID_PHONE")
     String phone;
 
+    String userName;
+    String email;
     String firstName;
     String lastName;
     LocalDate dob;

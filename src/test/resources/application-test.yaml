@@ -4,9 +4,18 @@ spring:
       enabled: false
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
+  flyway:
+    # Testcontainers dung MySQL trong moi lan chay, nen Flyway chay lai
+    # toan bo chuoi migration tu dau. Day la noi migration duoc kiem tra
+    # that su; container bi huy sau test nen khong ton dong checksum.
+    enabled: true
+    locations: classpath:db/migration
   jpa:
     hibernate:
-      ddl-auto: create-drop
+      # validate: so entity voi schema do migration tao ra, khong tu sinh
+      # schema tu entity (truoc day la create-drop - lap luan vong tron,
+      # migration khong he duoc test chay qua).
+      ddl-auto: validate
     show-sql: false
   data:
     redis:

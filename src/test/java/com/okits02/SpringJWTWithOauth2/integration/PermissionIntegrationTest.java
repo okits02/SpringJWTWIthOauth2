@@ -59,7 +59,7 @@ public class PermissionIntegrationTest extends BaseIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .header("Authorization", "Bearer " + accessToken)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.result.name").value(permissionName))
                 .andExpect(jsonPath("$.result.description").value(request.getDescription()));
@@ -189,7 +189,7 @@ public class PermissionIntegrationTest extends BaseIntegrationTest {
                 userName,
                 password,
                 userName + "@gmail.com",
-                "0912345678",
+                nextPhone(),
                 "Integration",
                 "Permission",
                 LocalDate.of(2000, 1, 1));
@@ -198,7 +198,7 @@ public class PermissionIntegrationTest extends BaseIntegrationTest {
                         .contextPath("/indentity")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk());
+                .andExpect(status().isCreated());
 
         AuthenticationRequest authenticationRequest = new AuthenticationRequest(userName, password);
 

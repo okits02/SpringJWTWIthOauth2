@@ -14,9 +14,22 @@ spring:
     driver-class-name: ${SPRING_DATASOURCE_DRIVER_CLASS_NAME:com.mysql.cj.jdbc.Driver}
     username: ${SPRING_DATASOURCE_USERNAME:root}
     password: ${SPRING_DATASOURCE_PASSWORD:123456}
+  flyway:
+    enabled: ${SPRING_FLYWAY_ENABLED:true}
+    locations: classpath:db/migration
+    # false: dung lai voi loi ro rang khi schema da co bang nhung chua co
+    # flyway_schema_history. Neu de true, Flyway tu ghi mot dong baseline
+    # roi BO QUA migration ma khong canh bao gi.
+    baseline-on-migrate: false
+    # So checksum tung file voi ban da chay; lech thi khong cho app start.
+    validate-on-migrate: true
+    # false: tu choi migration co version nho hon version da chay.
+    out-of-order: false
   jpa:
     hibernate:
-      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:update}
+      # Flyway chiu trach nhiem dung schema. validate chi doc metadata
+      # va so voi entity, khong bao gio ghi DDL.
+      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:validate}
     show-sql: ${SPRING_JPA_SHOW_SQL:true}
   data:
     redis:
@@ -30,7 +43,22 @@ spring:
         opaquetoken:
           client-id: ${GOOGLE_CLIENT_ID:Your-client-id}
           client-secret: ${GOOGLE_CLIENT_SECRET:Your-client-secret}
-
+  mail:
+    host: ${GOOGLE_SMTP_HOST:Your-smtp-host}
+    port: ${GOOGLE_SMTP_PORT:Your-smtp-port}
+    username: ${GOOGLE_USERNAME:example00@gmail.com}
+    password: ${GOOGLE_PASSWORD:Your-app-password}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+          ssl:
+            trust: smtp.gmail.com
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
 app:
   jwt:
     signerKey: ${JWT_SIGNER_KEY:8XhJGP0154kAnQuNfNTLozGf9ZegnFfISt88v4uq3uSIX6N4gyj5AtRhy8XxLK0Q}

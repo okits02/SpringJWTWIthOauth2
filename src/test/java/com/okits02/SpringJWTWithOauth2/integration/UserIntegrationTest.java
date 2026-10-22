@@ -50,7 +50,7 @@ public class UserIntegrationTest extends BaseIntegrationTest {
                 "integ01",
                 "Strong@123",
                 "integ01@gmail.com",
-                "0912345678",
+                nextPhone(),
                 "Integration",
                 "Tester",
                 LocalDate.of(2000, 1, 1));
@@ -59,9 +59,9 @@ public class UserIntegrationTest extends BaseIntegrationTest {
                         .contextPath("/indentity")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.code").value(201))
                 .andExpect(jsonPath("$.message").value("Resister user successfully!"))
                 .andExpect(jsonPath("$.result.userName").value(request.getUsername()))
                 .andExpect(jsonPath("$.result.email").value(request.getEmail()))
@@ -79,7 +79,7 @@ public class UserIntegrationTest extends BaseIntegrationTest {
                 "integ",
                 "Strong@123",
                 "integ01@gmail.com",
-                "0912345678",
+                nextPhone(),
                 "Integration",
                 "Tester",
                 LocalDate.of(2000, 1, 1));
@@ -103,7 +103,7 @@ public class UserIntegrationTest extends BaseIntegrationTest {
                 "integ02",
                 "strong@123",
                 "integ01@gmail.com",
-                "0912345678",
+                nextPhone(),
                 "Integration",
                 "Tester",
                 LocalDate.of(2000, 1, 1));
@@ -128,7 +128,7 @@ public class UserIntegrationTest extends BaseIntegrationTest {
                 "integ03",
                 "Strong@123",
                 "integ03@yahoo.com",
-                "0912345678",
+                nextPhone(),
                 "Integration",
                 "Tester",
                 LocalDate.of(2000, 1, 1));
@@ -180,9 +180,8 @@ public class UserIntegrationTest extends BaseIntegrationTest {
 
         UserUpdateRequest updateRequest = new UserUpdateRequest();
         updateRequest.setUsername(userName);
-        updateRequest.setPassword("Updated1!");
         updateRequest.setEmail(userName + ".updated@gmail.com");
-        updateRequest.setPhone("0977777777");
+        updateRequest.setPhone(nextPhone());
         updateRequest.setFirstName("Integration");
         updateRequest.setLastName("AfterUpdate");
         updateRequest.setDob(LocalDate.of(2001, 2, 2));
@@ -216,9 +215,8 @@ public class UserIntegrationTest extends BaseIntegrationTest {
 
         UserUpdateRequest updateRequest = new UserUpdateRequest();
         updateRequest.setUsername("missing01");
-        updateRequest.setPassword("Updated1!");
         updateRequest.setEmail("missing01@gmail.com");
-        updateRequest.setPhone("0977777777");
+        updateRequest.setPhone(nextPhone());
         updateRequest.setFirstName("Missing");
         updateRequest.setLastName("User");
         updateRequest.setDob(LocalDate.of(2001, 2, 2));
@@ -241,9 +239,9 @@ public class UserIntegrationTest extends BaseIntegrationTest {
         String accessToken = createUserAndAuthenticate(userName, password);
 
         UserInfoDTO updateMyInfoRequest = new UserInfoDTO();
-        updateMyInfoRequest.setUsername(userName);
+        updateMyInfoRequest.setUserName(userName);
         updateMyInfoRequest.setEmail(userName + ".updated@gmail.com");
-        updateMyInfoRequest.setPhone("0988888888");
+        updateMyInfoRequest.setPhone(nextPhone());
         updateMyInfoRequest.setFirstName("Integration");
         updateMyInfoRequest.setLastName("AfterMyInfoUpdate");
         updateMyInfoRequest.setDob(LocalDate.of(2002, 3, 3));
@@ -276,7 +274,7 @@ public class UserIntegrationTest extends BaseIntegrationTest {
         String accessToken = createUserAndAuthenticate(userName, password);
 
         UserInfoDTO request = new UserInfoDTO();
-        request.setUsername(userName);
+        request.setUserName(userName);
         request.setEmail(userName + "@gmail.com");
         request.setPhone("0111111111");
 
@@ -300,7 +298,7 @@ public class UserIntegrationTest extends BaseIntegrationTest {
                 .newPassword("Newpass2@")
                 .build();
 
-        mockMvc.perform(put("/indentity/users/change-password")
+        mockMvc.perform(put("/indentity/users/me/password")
                         .contextPath("/indentity")
                         .contentType(MediaType.APPLICATION_JSON)
                         .header("Authorization", "Bearer " + accessToken)
@@ -321,7 +319,7 @@ public class UserIntegrationTest extends BaseIntegrationTest {
                         .header("Authorization", "Bearer " + accessToken))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.result.username").value(userName))
+                .andExpect(jsonPath("$.result.userName").value(userName))
                 .andExpect(jsonPath("$.result.email").value(userName + "@gmail.com"));
     }
 
@@ -354,7 +352,7 @@ public class UserIntegrationTest extends BaseIntegrationTest {
                 userName02,
                 password,
                 userName02 + "@gmail.com",
-                "0912345678",
+                nextPhone(),
                 "Second",
                 "User",
                 LocalDate.of(2000, 1, 1));
@@ -362,7 +360,7 @@ public class UserIntegrationTest extends BaseIntegrationTest {
                         .contextPath("/indentity")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(secondUserRequest)))
-                .andExpect(status().isOk());
+                .andExpect(status().isCreated());
 
         mockMvc.perform(get("/indentity/users")
                         .contextPath("/indentity")
@@ -380,7 +378,7 @@ public class UserIntegrationTest extends BaseIntegrationTest {
                 userName,
                 password,
                 userName + "@gmail.com",
-                "0912345678",
+                nextPhone(),
                 "Integration",
                 "Tester",
                 LocalDate.of(2000, 1, 1));
@@ -389,7 +387,7 @@ public class UserIntegrationTest extends BaseIntegrationTest {
                         .contextPath("/indentity")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(createRequest)))
-                .andExpect(status().isOk());
+                .andExpect(status().isCreated());
 
         return authenticateAndGetAccessToken(userName, password);
     }

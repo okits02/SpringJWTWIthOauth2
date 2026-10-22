@@ -10,7 +10,6 @@ import java.util.StringJoiner;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
@@ -67,6 +66,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     UserRepository userRepository;
     RoleRepository roleRepository;
     RefreshTokenService refreshTokenService;
+    PasswordEncoder passwordEncoder;
     InvalidatedTokenRepository invalidatedTokenRepository;
     GoogleClient googleClient;
     GoogleUserInfo googleUserInfo;
@@ -174,8 +174,8 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     public AuthenticationResponse authentication(AuthenticationRequest authenticationRequest) {
         var user = userRepository
                 .findByUserName(authenticationRequest.getUsername())
-                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
-        PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(10);
+                .orElseThrow(
+                        () -> new AppException(ErrorCode.UNAUTHENTICATED)); // Exception -> taikhoan or email khong dung
         boolean matches = passwordEncoder.matches(authenticationRequest.getPassword(), user.getPassword());
         if (!matches) {
             throw new AppException(ErrorCode.UNAUTHENTICATED);
@@ -224,11 +224,8 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
             String jit = signToken.getJWTClaimsSet().getJWTID();
             Date expiryTime = signToken.getJWTClaimsSet().getExpirationTime();
-            InvalidatedToken invalidatedToken = InvalidatedToken.builder()
-                    .id(jit)
-                    .token(logoutRequest.getToken())
-                    .expiresAt(expiryTime)
-                    .build();
+            InvalidatedToken invalidatedToken =
+                    InvalidatedToken.builder().id(jit).expiresAt(expiryTime).build();
             invalidatedTokenRepository.save(invalidatedToken);
             refreshTokenService.deleteByToken(logoutRequest.getRefreshToken());
         } catch (ParseException e) {

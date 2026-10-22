@@ -62,7 +62,7 @@ class AuthenticationControllerTest {
                 .andExpect(jsonPath("$.result.authenticated").value(true))
                 .andExpect(jsonPath("$.result.token").value(response.getToken()))
                 .andExpect(jsonPath("$.result.refreshToken").value(response.getRefreshToken()))
-                .andExpect(jsonPath("$.result.role").value(response.getRole()));
+                .andExpect(jsonPath("$.result.roles").value(response.getRoles()));
 
         verify(authenticationService).authentication(any(AuthenticationRequest.class));
     }
@@ -84,7 +84,7 @@ class AuthenticationControllerTest {
     @Test
     void login_invalidPassword_returnsValidationErrorAndNoServiceCall() throws Exception {
         AuthenticationRequest request = buildAuthenticationRequest();
-        request.setPassword("weakpass");
+        request.setPassword("weak");
 
         mockMvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -228,7 +228,7 @@ class AuthenticationControllerTest {
     private AuthenticationRequest buildAuthenticationRequest() {
         AuthenticationRequest request = new AuthenticationRequest();
         request.setUsername("phamtu13");
-        request.setPassword("Phamtu@1304");
+        request.setPassword("Strong@123");
         return request;
     }
 

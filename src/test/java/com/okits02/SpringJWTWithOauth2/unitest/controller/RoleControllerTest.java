@@ -54,7 +54,7 @@ class RoleControllerTest {
         mockMvc.perform(post("/roles")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.result.name").value("MANAGER"))
                 .andExpect(jsonPath("$.result.permissions.length()").value(1));
@@ -183,7 +183,7 @@ class RoleControllerTest {
         mockMvc.perform(post("/roles/{roleName}/permissions", roleName)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.result.name").value(roleName));
 
         verify(roleService).addPermissionToRole(roleName, permissionName);

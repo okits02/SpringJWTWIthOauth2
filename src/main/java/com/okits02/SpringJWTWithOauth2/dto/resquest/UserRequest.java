@@ -17,7 +17,7 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class UserRequest {
     @NotBlank
-    @RegexConstraint(min = 6, message = "INVALID_USERNAME")
+    @RegexConstraint(min = 6, max = 50, message = "INVALID_USERNAME")
     String username;
 
     @NotBlank

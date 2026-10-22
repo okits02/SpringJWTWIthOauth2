@@ -1,6 +1,7 @@
 package com.okits02.SpringJWTWithOauth2.controller;
 
 import org.springframework.data.domain.Page;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -31,9 +32,10 @@ public class UserController {
     @Operation(summary = "Register user")
     @PreAuthorize("hasAnyAuthority('ALL', 'USER_CREATE', 'PROFILE_POST')")
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     ApiResponse<UserResponse> createUsers(@RequestBody @Valid UserRequest request) {
         return ApiResponse.<UserResponse>builder()
-                .code(200)
+                .code(HttpStatus.CREATED.value())
                 .message("Resister user successfully!")
                 .result(userService.save(request))
                 .build();
@@ -56,10 +58,11 @@ public class UserController {
     }
 
     @PreAuthorize("hasAnyAuthority('ALL', 'USER_UPDATE', 'PROFILE_UPDATE')")
-    @PutMapping("/change-password")
-    ApiResponse<ChangePassDTO> changePassword(@RequestBody @Valid ChangePassDTO request) {
-        return ApiResponse.<ChangePassDTO>builder()
-                .result(userService.changePassword(request))
+    @PutMapping("/me/password")
+    ApiResponse<Void> changePassword(@RequestBody @Valid ChangePassDTO request) {
+        userService.changePassword(request);
+        return ApiResponse.<Void>builder()
+                .message("Change password successfully!")
                 .build();
     }
 

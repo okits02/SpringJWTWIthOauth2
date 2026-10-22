@@ -1,5 +1,7 @@
 package com.okits02.SpringJWTWithOauth2.integration;
 
+import java.util.concurrent.atomic.AtomicInteger;
+
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -37,5 +39,20 @@ public abstract class BaseIntegrationTest {
         registry.add("spring.data.redis.host", REDIS_CONTAINER::getHost);
         registry.add("spring.data.redis.port", () -> REDIS_CONTAINER.getMappedPort(6379));
         registry.add("spring.data.redis.password", () -> "");
+    }
+
+    private static final AtomicInteger PHONE_SEQUENCE = new AtomicInteger();
+
+    /**
+     * Sinh so dien thoai duy nhat cho moi user tao ra trong test.
+     *
+     * <p>Cot {@code users.phone} co unique constraint ({@code uk_users_phone}), va cac
+     * test class dung chung mot Spring context + mot MySQL container, nen phone hardcode
+     * se va cham giua cac test. Bo dem nam o lop cha de duy nhat tren toan JVM.
+     *
+     * <p>Dinh dang: 10 chu so, bat dau "09" de thoa {@code ^(03|05|07|08|09)\d+$}.
+     */
+    protected static String nextPhone() {
+        return String.format("09%08d", PHONE_SEQUENCE.incrementAndGet());
     }
 }

@@ -18,7 +18,7 @@ import tools.jackson.databind.annotation.JsonNaming;
 public class GoogleUserDTO {
     String id;
     String email;
-    String verifiedEmail;
+    Boolean verifiedEmail;
     String name;
     String givenName;
     String familyName;

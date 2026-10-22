@@ -15,16 +15,8 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class UserUpdateRequest {
     @NotBlank
-    @RegexConstraint(min = 6, max = 10, message = "INVALID_USERNAME")
+    @RegexConstraint(min = 6, max = 50, message = "INVALID_USERNAME")
     String username;
-
-    @NotBlank
-    @RegexConstraint(
-            min = 8,
-            max = 20,
-            pattern = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@#$%^&+=!]).*$",
-            message = "INVALID_PASSWORD")
-    String password;
 
     @NotBlank
     @RegexConstraint(pattern = "^[A-Za-z0-9._%+-]+@gmail\\.com$", message = "INVALID_EMAIL")
