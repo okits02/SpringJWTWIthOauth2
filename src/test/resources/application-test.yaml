@@ -19,7 +19,10 @@ spring:
     show-sql: false
   data:
     redis:
-      timeout: 60000
+      # Rong hon production (2000) vi may CI yeu va container vua khoi dong,
+      # nhung van du ngan de mot test treo that thi fail thay vi dung 60 giay.
+      timeout: 5000
+      connect-timeout: 5000
 jwt:
   signerKey: "8XhJGP0154kAnQuNfNTLozGf9ZegnFfISt88v4uq3uSIX6N4gyj5AtRhy8XxLK0Q"
   access-token-expiration: 3600000

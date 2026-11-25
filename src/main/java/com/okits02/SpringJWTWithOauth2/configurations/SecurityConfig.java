@@ -22,9 +22,16 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableWebSecurity
 public class SecurityConfig {
     private final String[] PUBLIC_ENDPOINTS = {
-        "/users", "/auth/login", "/auth/introspect", "/auth/logout", "/auth/refresh-token", "/auth/oauth2/google"
+        "/users", "/auth/login", "/auth/introspect", "/auth/logout", "/auth/refresh-token", "/auth/oauth2/*"
     };
 
+    /**
+     * Chain duy nhat, khong co duong tat. Truoc day bean nay co
+     * {@code @ConditionalOnProperty(app.security.enabled)} va mot
+     * {@code SecurityDisabledConfig} mo {@code permitAll()} cho moi endpoint khi
+     * property = false. Da bo han: mot bien moi truong dat sai la du de mo toan
+     * bo API, va khong co ich gi du de danh doi rui ro do.
+     */
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity httpSecurity, CustomJwtDecoder jwtDecoder) throws Exception {
         httpSecurity.cors(Customizer.withDefaults());

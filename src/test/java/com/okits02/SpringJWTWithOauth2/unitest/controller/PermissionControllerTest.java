@@ -26,9 +26,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.okits02.SpringJWTWithOauth2.controller.PermissionController;
-import com.okits02.SpringJWTWithOauth2.dto.PermissionDTO;
 import com.okits02.SpringJWTWithOauth2.exception.AppException;
 import com.okits02.SpringJWTWithOauth2.exception.ErrorCode;
+import com.okits02.SpringJWTWithOauth2.model.dto.PermissionDTO;
 import com.okits02.SpringJWTWithOauth2.service.PermissionService;
 
 import tools.jackson.databind.ObjectMapper;
@@ -169,7 +169,7 @@ class PermissionControllerTest {
         when(permissionService.findAll()).thenThrow(new RuntimeException("db temporary unavailable"));
 
         mockMvc.perform(get("/permissions"))
-                .andExpect(status().isBadRequest())
+                .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.code").value(ErrorCode.UNCATEGORIZED_EXCEPTION.getCode()))
                 .andExpect(jsonPath("$.message").value(ErrorCode.UNCATEGORIZED_EXCEPTION.getMessage()));
 

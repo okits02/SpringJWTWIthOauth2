@@ -10,8 +10,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.text.ParseException;
-
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -22,15 +20,16 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import com.nimbusds.jose.JOSEException;
 import com.okits02.SpringJWTWithOauth2.controller.AuthenticationController;
-import com.okits02.SpringJWTWithOauth2.dto.response.AuthenticationResponse;
-import com.okits02.SpringJWTWithOauth2.dto.response.IntrospectResponse;
-import com.okits02.SpringJWTWithOauth2.dto.resquest.AuthenticationRequest;
-import com.okits02.SpringJWTWithOauth2.dto.resquest.IntrospectRequest;
-import com.okits02.SpringJWTWithOauth2.dto.resquest.LogoutRequest;
-import com.okits02.SpringJWTWithOauth2.dto.resquest.RefreshTokenRequest;
 import com.okits02.SpringJWTWithOauth2.exception.AppException;
 import com.okits02.SpringJWTWithOauth2.exception.ErrorCode;
+import com.okits02.SpringJWTWithOauth2.model.dto.response.AuthenticationResponse;
+import com.okits02.SpringJWTWithOauth2.model.dto.response.IntrospectResponse;
+import com.okits02.SpringJWTWithOauth2.model.dto.resquest.AuthenticationRequest;
+import com.okits02.SpringJWTWithOauth2.model.dto.resquest.IntrospectRequest;
+import com.okits02.SpringJWTWithOauth2.model.dto.resquest.LogoutRequest;
+import com.okits02.SpringJWTWithOauth2.model.dto.resquest.RefreshTokenRequest;
 import com.okits02.SpringJWTWithOauth2.service.AuthenticationService;
+import com.okits02.SpringJWTWithOauth2.service.JwtService;
 
 import tools.jackson.databind.ObjectMapper;
 
@@ -46,6 +45,9 @@ class AuthenticationControllerTest {
 
     @MockitoBean
     private AuthenticationService authenticationService;
+
+    @MockitoBean
+    private JwtService jwtService;
 
     @Test
     void login_validRequest_returnsAuthenticationResponse() throws Exception {
@@ -127,7 +129,7 @@ class AuthenticationControllerTest {
     }
 
     @Test
-    void logout_refreshTokenNotFound_returnsNotFound() throws Exception {
+    void logout_refreshTokenNotFound_returnsUnauthorized() throws Exception {
         LogoutRequest request = buildLogoutRequest();
         doThrow(new AppException(ErrorCode.REFRESH_TOKEN_NOT_FOUND))
                 .when(authenticationService)
@@ -136,7 +138,7 @@ class AuthenticationControllerTest {
         mockMvc.perform(post("/auth/logout")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isNotFound())
+                .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value(ErrorCode.REFRESH_TOKEN_NOT_FOUND.getCode()))
                 .andExpect(jsonPath("$.message").value(ErrorCode.REFRESH_TOKEN_NOT_FOUND.getMessage()));
 
@@ -147,7 +149,7 @@ class AuthenticationControllerTest {
     void introspect_success_returnsAuthState() throws Exception {
         IntrospectRequest request = buildIntrospectRequest();
         IntrospectResponse response = buildIntrospectResponse(true);
-        when(authenticationService.introSpect(any(IntrospectRequest.class))).thenReturn(response);
+        when(jwtService.introSpect(any(IntrospectRequest.class))).thenReturn(response);
 
         mockMvc.perform(post("/auth/introspect")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -156,30 +158,29 @@ class AuthenticationControllerTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.result.authenticated").value(true));
 
-        verify(authenticationService).introSpect(any(IntrospectRequest.class));
+        verify(jwtService).introSpect(any(IntrospectRequest.class));
     }
 
     @Test
     void introspect_serviceThrowsJoseException_returnsStandardizedErrorPayload() throws Exception {
         IntrospectRequest request = buildIntrospectRequest();
-        when(authenticationService.introSpect(any(IntrospectRequest.class)))
-                .thenThrow(new JOSEException("Invalid signature"));
+        when(jwtService.introSpect(any(IntrospectRequest.class))).thenThrow(new JOSEException("Invalid signature"));
 
         mockMvc.perform(post("/auth/introspect")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest())
+                .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.code").value(ErrorCode.UNCATEGORIZED_EXCEPTION.getCode()))
                 .andExpect(jsonPath("$.message").value(ErrorCode.UNCATEGORIZED_EXCEPTION.getMessage()));
 
-        verify(authenticationService).introSpect(any(IntrospectRequest.class));
+        verify(jwtService).introSpect(any(IntrospectRequest.class));
     }
 
     @Test
     void refreshToken_success_returnsNewAccessAndRefreshToken() throws Exception {
         RefreshTokenRequest request = buildRefreshTokenRequest();
         AuthenticationResponse response = buildAuthenticationResponse();
-        when(authenticationService.refreshToken(any(RefreshTokenRequest.class))).thenReturn(response);
+        when(jwtService.refreshToken(any(RefreshTokenRequest.class))).thenReturn(response);
 
         mockMvc.perform(post("/auth/refresh-token")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -190,39 +191,42 @@ class AuthenticationControllerTest {
                 .andExpect(jsonPath("$.result.token").value(response.getToken()))
                 .andExpect(jsonPath("$.result.refreshToken").value(response.getRefreshToken()));
 
-        verify(authenticationService).refreshToken(any(RefreshTokenRequest.class));
+        verify(jwtService).refreshToken(any(RefreshTokenRequest.class));
     }
 
     @Test
-    void refreshToken_notFound_returnsNotFound() throws Exception {
+    void refreshToken_notFound_returnsUnauthorized() throws Exception {
         RefreshTokenRequest request = buildRefreshTokenRequest();
-        when(authenticationService.refreshToken(any(RefreshTokenRequest.class)))
+        when(jwtService.refreshToken(any(RefreshTokenRequest.class)))
                 .thenThrow(new AppException(ErrorCode.REFRESH_TOKEN_NOT_FOUND));
 
         mockMvc.perform(post("/auth/refresh-token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isNotFound())
+                .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value(ErrorCode.REFRESH_TOKEN_NOT_FOUND.getCode()))
                 .andExpect(jsonPath("$.message").value(ErrorCode.REFRESH_TOKEN_NOT_FOUND.getMessage()));
 
-        verify(authenticationService).refreshToken(any(RefreshTokenRequest.class));
+        verify(jwtService).refreshToken(any(RefreshTokenRequest.class));
     }
 
     @Test
-    void refreshToken_serviceThrowsParseException_returnsStandardizedErrorPayload() throws Exception {
+    void refreshToken_serviceThrowsUnexpected_returnsStandardizedErrorPayload() throws Exception {
+        // Endpoint khong con khai bao ParseException/JOSEException (da bo access token
+        // khoi request), nen o day dung mot loi ngoai y muon bat ky de kiem nhanh
+        // fallback cua GlobalExceptionHandler.
         RefreshTokenRequest request = buildRefreshTokenRequest();
-        when(authenticationService.refreshToken(any(RefreshTokenRequest.class)))
-                .thenThrow(new ParseException("Malformed token", 0));
+        when(jwtService.refreshToken(any(RefreshTokenRequest.class)))
+                .thenThrow(new IllegalStateException("Redis khong phan hoi"));
 
         mockMvc.perform(post("/auth/refresh-token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest())
+                .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.code").value(ErrorCode.UNCATEGORIZED_EXCEPTION.getCode()))
                 .andExpect(jsonPath("$.message").value(ErrorCode.UNCATEGORIZED_EXCEPTION.getMessage()));
 
-        verify(authenticationService).refreshToken(any(RefreshTokenRequest.class));
+        verify(jwtService).refreshToken(any(RefreshTokenRequest.class));
     }
 
     private AuthenticationRequest buildAuthenticationRequest() {
@@ -260,7 +264,6 @@ class AuthenticationControllerTest {
 
     private RefreshTokenRequest buildRefreshTokenRequest() {
         RefreshTokenRequest request = new RefreshTokenRequest();
-        request.setToken("expired-access-token");
         request.setRefreshToken("refresh-token");
         return request;
     }

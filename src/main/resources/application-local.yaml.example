@@ -1,0 +1,24 @@
+# Profile "local": chay app truc tiep tren host (khong qua docker-compose).
+#
+# .env dung hostname cua docker network (db, redis) vi container
+# identity-service doc chinh file do qua env_file. Nhung tu host thi
+# hai hostname nay khong resolve duoc, con MySQL thi nam o cua 3307
+# (docker-compose map "3307:3306").
+#
+# File profile-specific co do uu tien cao hon application.yaml va ca .env
+# ma no import, nen cac gia tri duoi day ghi de .env. Container khong bat
+# profile nay nen khong bi anh huong.
+#
+# Chay: ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3307/identity_db?allowPublicKeyRetrieval=true&useSSL=false
+  data:
+    redis:
+      host: localhost
+      port: 6379
+  jpa:
+    hibernate:
+      # validate thay vi "none" trong .env: doi chieu entity voi schema do
+      # Flyway tao ra, de phat hien lech ngay luc start thay vi luc chay.
+      ddl-auto: validate

@@ -6,9 +6,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import com.okits02.SpringJWTWithOauth2.dto.RoleDTO;
-import com.okits02.SpringJWTWithOauth2.dto.response.ApiResponse;
-import com.okits02.SpringJWTWithOauth2.dto.resquest.RolePermissionRequest;
+import com.okits02.SpringJWTWithOauth2.model.dto.RoleDTO;
+import com.okits02.SpringJWTWithOauth2.model.dto.response.ApiResponse;
+import com.okits02.SpringJWTWithOauth2.model.dto.resquest.RolePermissionRequest;
 import com.okits02.SpringJWTWithOauth2.service.RoleService;
 
 import jakarta.validation.Valid;

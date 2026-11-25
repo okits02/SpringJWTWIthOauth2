@@ -6,8 +6,8 @@ import org.springframework.http.MediaType;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 
-import com.okits02.SpringJWTWithOauth2.dto.response.ApiResponse;
 import com.okits02.SpringJWTWithOauth2.exception.ErrorCode;
+import com.okits02.SpringJWTWithOauth2.model.dto.response.ApiResponse;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

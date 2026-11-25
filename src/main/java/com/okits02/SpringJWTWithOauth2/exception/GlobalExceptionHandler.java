@@ -1,8 +1,10 @@
 package com.okits02.SpringJWTWithOauth2.exception;
 
+import java.util.Locale;
 import java.util.Map;
 import java.util.NoSuchElementException;
 
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -12,7 +14,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 
-import com.okits02.SpringJWTWithOauth2.dto.response.ApiResponse;
+import com.okits02.SpringJWTWithOauth2.model.dto.response.ApiResponse;
 
 import jakarta.validation.ConstraintViolation;
 import lombok.extern.slf4j.Slf4j;
@@ -48,21 +50,63 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Vi pham unique constraint o tang DB (user_name / email / phone).
+     * Vi pham toan ven du lieu o tang DB: unique key, foreign key, NOT NULL, CHECK.
      *
-     * <p>Khong co handler nay thi moi truong hop trung se roi xuong
-     * {@link #handlingRuntimeException} va tra 400 "Uncategorized error".
+     * <p>Khong co handler nay thi moi truong hop roi xuong
+     * {@link #handlingRuntimeException}.
      */
     @ExceptionHandler(value = DataIntegrityViolationException.class)
     ResponseEntity<ApiResponse<Void>> handlingDataIntegrityViolation(DataIntegrityViolationException e) {
         log.warn("Data integrity violation: {}", e.getMostSpecificCause().getMessage());
+
+        ErrorCode errorCode = resolveIntegrityError(e);
+        if (errorCode == ErrorCode.UNCATEGORIZED_EXCEPTION) {
+            // Khong map duoc: log ca stacktrace, neu khong thi mat han dau vet.
+            log.error("Vi pham toan ven du lieu khong map duoc", e);
+        }
+
         ApiResponse<Void> apiResponse = new ApiResponse<>();
-        apiResponse.setCode(ErrorCode.USER_EXISTS.getCode());
-        apiResponse.setMessage(ErrorCode.USER_EXISTS.getMessage());
-        return ResponseEntity.status(ErrorCode.USER_EXISTS.getStatus()).body(apiResponse);
+        apiResponse.setCode(errorCode.getCode());
+        apiResponse.setMessage(errorCode.getMessage());
+        return ResponseEntity.status(errorCode.getStatus()).body(apiResponse);
     }
 
-    /** Body khong parse duoc (JSON sai cu phap, sai kieu du lieu). */
+    private ErrorCode resolveIntegrityError(DataIntegrityViolationException e) {
+        ConstraintViolationException cve = findConstraintViolation(e);
+        if (cve == null) {
+            return ErrorCode.UNCATEGORIZED_EXCEPTION;
+        }
+        return switch (cve.getKind()) {
+            case UNIQUE -> mapUniqueConstraint(cve.getConstraintName());
+            case FOREIGN_KEY -> ErrorCode.INVALID_KEY;
+            case NOT_NULL, CHECK, OTHER -> ErrorCode.UNCATEGORIZED_EXCEPTION;
+        };
+    }
+
+    private ConstraintViolationException findConstraintViolation(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof ConstraintViolationException found) {
+                return found;
+            }
+        }
+        return null;
+    }
+
+    private ErrorCode mapUniqueConstraint(String constraintName) {
+        if (constraintName == null) {
+            return ErrorCode.DUPLICATE_RESOURCE;
+        }
+        String name = constraintName.toLowerCase(Locale.ROOT);
+
+        if (name.contains("uk_users_user_name")) return ErrorCode.USER_NAME_EXISTS;
+        if (name.contains("uk_users_email")) return ErrorCode.EMAIL_EXISTS;
+        if (name.contains("uk_users_phone")) return ErrorCode.PHONE_EXISTS;
+        if (name.contains("role.primary")) return ErrorCode.ROLE_EXISTS;
+        if (name.contains("permission.primary")) return ErrorCode.PERMISSION_EXISTS;
+
+        return ErrorCode.DUPLICATE_RESOURCE;
+    }
+
     @ExceptionHandler(value = HttpMessageNotReadableException.class)
     ResponseEntity<ApiResponse<Void>> handlingNotReadable(HttpMessageNotReadableException e) {
         log.warn("Malformed request body: {}", e.getMessage());
@@ -82,8 +126,6 @@ public class GlobalExceptionHandler {
                 errorCode = ErrorCode.valueOf(enumKey);
                 message = mapAttribute(errorCode.getMessage(), resolveAttributes(e));
             } catch (IllegalArgumentException ex) {
-                // enumKey khong phai ten hang trong ErrorCode (vd message mac dinh cua @NotBlank).
-                // Giu ErrorCode.INVALID_KEY nhung tra ve message that de client con debug duoc.
                 String field = (fieldError != null) ? fieldError.getField() : "request";
                 message = field + ": " + enumKey;
             }
@@ -118,10 +160,18 @@ public class GlobalExceptionHandler {
         return message.replace("{" + MIN_ATTRIBUTE + "}", minValue).replace("{" + MAX_ATTRIBUTE + "}", maxValue);
     }
 
+    /**
+     * Dong goi {@link ApiResponse} va tra ve dung HTTP status cua {@link ErrorCode}.
+     *
+     * <p>Truoc day ham nay hardcode {@code badRequest()} nen moi loi di qua day deu
+     * tra 400, ke ca {@code UNCATEGORIZED_EXCEPTION} (da khai bao
+     * {@code INTERNAL_SERVER_ERROR}). Hau qua: monitoring va retry logic phan biet
+     * 4xx voi 5xx, loi server bi dem thanh loi client nen khong bao gio canh bao.
+     */
     private ResponseEntity<ApiResponse<Void>> build(ErrorCode errorCode, String message) {
         ApiResponse<Void> apiResponse = new ApiResponse<>();
         apiResponse.setCode(errorCode.getCode());
         apiResponse.setMessage(message);
-        return ResponseEntity.badRequest().body(apiResponse);
+        return ResponseEntity.status(errorCode.getStatus()).body(apiResponse);
     }
 }

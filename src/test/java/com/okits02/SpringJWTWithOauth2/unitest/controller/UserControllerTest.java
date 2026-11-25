@@ -32,14 +32,15 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.okits02.SpringJWTWithOauth2.controller.UserController;
-import com.okits02.SpringJWTWithOauth2.dto.ChangePassDTO;
-import com.okits02.SpringJWTWithOauth2.dto.RoleDTO;
-import com.okits02.SpringJWTWithOauth2.dto.UserInfoDTO;
-import com.okits02.SpringJWTWithOauth2.dto.response.UserResponse;
-import com.okits02.SpringJWTWithOauth2.dto.resquest.UserRequest;
-import com.okits02.SpringJWTWithOauth2.dto.resquest.UserUpdateRequest;
 import com.okits02.SpringJWTWithOauth2.exception.AppException;
 import com.okits02.SpringJWTWithOauth2.exception.ErrorCode;
+import com.okits02.SpringJWTWithOauth2.model.dto.ChangePassDTO;
+import com.okits02.SpringJWTWithOauth2.model.dto.RoleDTO;
+import com.okits02.SpringJWTWithOauth2.model.dto.UserInfoDTO;
+import com.okits02.SpringJWTWithOauth2.model.dto.response.UserResponse;
+import com.okits02.SpringJWTWithOauth2.model.dto.resquest.UserRequest;
+import com.okits02.SpringJWTWithOauth2.model.dto.resquest.UserUpdateRequest;
+import com.okits02.SpringJWTWithOauth2.service.AuthenticationService;
 import com.okits02.SpringJWTWithOauth2.service.UserService;
 
 import tools.jackson.databind.ObjectMapper;
@@ -56,6 +57,9 @@ class UserControllerTest {
 
     @MockitoBean
     private UserService userService;
+
+    @MockitoBean
+    private AuthenticationService authenticationService;
 
     @Test
     void createUser_validRequest_returnsSuccessResponse() throws Exception {
@@ -95,7 +99,9 @@ class UserControllerTest {
     @Test
     void createUser_invalidEmail_returnsValidationErrorAndNoServiceCall() throws Exception {
         UserRequest request = buildValidUserRequest();
-        request.setEmail("alice@yahoo.com");
+        // "alice@yahoo" thieu dau cham + TLD -> bi regexp bo sung cua @Email chan.
+        // Truoc day test nay dung "@yahoo.com" vi luat cu chi nhan @gmail.com.
+        request.setEmail("alice@yahoo");
 
         mockMvc.perform(post("/users")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -218,7 +224,7 @@ class UserControllerTest {
     @Test
     void changePassword_validRequest_returnsSuccessWithoutEchoingPasswords() throws Exception {
         ChangePassDTO request = buildChangePassRequest();
-        doNothing().when(userService).changePassword(any(ChangePassDTO.class));
+        doNothing().when(authenticationService).changePassword(any(ChangePassDTO.class));
 
         mockMvc.perform(put("/users/me/password")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -227,13 +233,15 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.result").doesNotExist())
                 .andExpect(jsonPath("$.message").value("Change password successfully!"));
 
-        verify(userService).changePassword(any(ChangePassDTO.class));
+        verify(authenticationService).changePassword(any(ChangePassDTO.class));
     }
 
     @Test
     void changePassword_unauthenticated_returnsUnauthorized() throws Exception {
         ChangePassDTO request = buildChangePassRequest();
-        doThrow(new AppException(ErrorCode.UNAUTHENTICATED)).when(userService).changePassword(any(ChangePassDTO.class));
+        doThrow(new AppException(ErrorCode.UNAUTHENTICATED))
+                .when(authenticationService)
+                .changePassword(any(ChangePassDTO.class));
 
         mockMvc.perform(put("/users/me/password")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -242,7 +250,7 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.code").value(ErrorCode.UNAUTHENTICATED.getCode()))
                 .andExpect(jsonPath("$.message").value(ErrorCode.UNAUTHENTICATED.getMessage()));
 
-        verify(userService).changePassword(any(ChangePassDTO.class));
+        verify(authenticationService).changePassword(any(ChangePassDTO.class));
     }
 
     @Test
@@ -254,7 +262,6 @@ class UserControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.result.userName").value(info.getUserName()))
-                .andExpect(jsonPath("$.result.email").value(info.getEmail()))
                 .andExpect(jsonPath("$.result.phone").value(info.getPhone()));
 
         verify(userService).getMyInfo();
@@ -341,7 +348,7 @@ class UserControllerTest {
         when(userService.getAll(anyInt(), anyInt())).thenThrow(new RuntimeException("db temporary unavailable"));
 
         mockMvc.perform(get("/users"))
-                .andExpect(status().isBadRequest())
+                .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.code").value(ErrorCode.UNCATEGORIZED_EXCEPTION.getCode()))
                 .andExpect(jsonPath("$.message").value(ErrorCode.UNCATEGORIZED_EXCEPTION.getMessage()));
 
@@ -375,7 +382,6 @@ class UserControllerTest {
     private UserInfoDTO buildValidUserInfo() {
         UserInfoDTO info = new UserInfoDTO();
         info.setUserName("profile1");
-        info.setEmail("profile1@gmail.com");
         info.setPhone("0988888888");
         info.setFirstName("Profile");
         info.setLastName("Owner");

@@ -20,14 +20,14 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
-import com.okits02.SpringJWTWithOauth2.dto.ChangePassDTO;
-import com.okits02.SpringJWTWithOauth2.dto.RoleDTO;
-import com.okits02.SpringJWTWithOauth2.dto.UserInfoDTO;
-import com.okits02.SpringJWTWithOauth2.dto.resquest.AuthenticationRequest;
-import com.okits02.SpringJWTWithOauth2.dto.resquest.UserRequest;
-import com.okits02.SpringJWTWithOauth2.dto.resquest.UserUpdateRequest;
-import com.okits02.SpringJWTWithOauth2.entity.Users;
 import com.okits02.SpringJWTWithOauth2.exception.ErrorCode;
+import com.okits02.SpringJWTWithOauth2.model.dto.ChangePassDTO;
+import com.okits02.SpringJWTWithOauth2.model.dto.RoleDTO;
+import com.okits02.SpringJWTWithOauth2.model.dto.UserInfoDTO;
+import com.okits02.SpringJWTWithOauth2.model.dto.resquest.AuthenticationRequest;
+import com.okits02.SpringJWTWithOauth2.model.dto.resquest.UserRequest;
+import com.okits02.SpringJWTWithOauth2.model.dto.resquest.UserUpdateRequest;
+import com.okits02.SpringJWTWithOauth2.model.entity.Users;
 import com.okits02.SpringJWTWithOauth2.repository.UserRepository;
 
 import tools.jackson.databind.ObjectMapper;
@@ -122,12 +122,80 @@ public class UserIntegrationTest extends BaseIntegrationTest {
         assertThat(userRepository.findByUserName(request.getUsername())).isEmpty();
     }
 
+    /**
+     * Chung minh GlobalExceptionHandler doc duoc ten constraint tu MySQL that.
+     *
+     * <p>Phai la integration test, khong the la unit test: ten constraint do
+     * MySQL sinh ra trong thong bao loi ({@code for key 'users.uk_users_email'}),
+     * mot exception gia lap khong co thong tin do.
+     */
     @Test
-    void createUser_inValidGmailRequest_returnsValidationErrorAndDoesNotPersistData() throws Exception {
+    void createUser_duplicateEmail_returnsEmailExists() throws Exception {
+        String email = "dup-email@gmail.com";
+        createUser("dupmail01", email, nextPhone());
+
+        UserRequest second = new UserRequest(
+                "dupmail02", "Strong@123", email, nextPhone(), "Dup", "Email", LocalDate.of(2000, 1, 1));
+
+        mockMvc.perform(post("/indentity/users")
+                        .contextPath("/indentity")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(second)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value(ErrorCode.EMAIL_EXISTS.getCode()))
+                .andExpect(jsonPath("$.message").value(ErrorCode.EMAIL_EXISTS.getMessage()));
+
+        assertThat(userRepository.existsByUserName("dupmail02")).isFalse();
+    }
+
+    @Test
+    void createUser_duplicateUserName_returnsUserNameExists() throws Exception {
+        createUser("dupname01", "dupname01@gmail.com", nextPhone());
+
+        UserRequest second = new UserRequest(
+                "dupname01", "Strong@123", "dupname02@gmail.com", nextPhone(), "Dup", "Name", LocalDate.of(2000, 1, 1));
+
+        mockMvc.perform(post("/indentity/users")
+                        .contextPath("/indentity")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(second)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value(ErrorCode.USER_NAME_EXISTS.getCode()));
+    }
+
+    @Test
+    void createUser_duplicatePhone_returnsPhoneExists() throws Exception {
+        String phone = nextPhone();
+        createUser("dupphone01", "dupphone01@gmail.com", phone);
+
+        UserRequest second = new UserRequest(
+                "dupphone02", "Strong@123", "dupphone02@gmail.com", phone, "Dup", "Phone", LocalDate.of(2000, 1, 1));
+
+        mockMvc.perform(post("/indentity/users")
+                        .contextPath("/indentity")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(second)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value(ErrorCode.PHONE_EXISTS.getCode()));
+    }
+
+    /** Tao user qua API va khang dinh thanh cong, dung lam tien de cho cac test trung khoa. */
+    private void createUser(String userName, String email, String phone) throws Exception {
+        UserRequest request = new UserRequest(
+                userName, "Strong@123", email, phone, "Integration", "Tester", LocalDate.of(2000, 1, 1));
+        mockMvc.perform(post("/indentity/users")
+                        .contextPath("/indentity")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void createUser_inValidEmailRequest_returnsValidationErrorAndDoesNotPersistData() throws Exception {
         UserRequest request = new UserRequest(
                 "integ03",
                 "Strong@123",
-                "integ03@yahoo.com",
+                "integ03@yahoo",
                 nextPhone(),
                 "Integration",
                 "Tester",
@@ -238,9 +306,11 @@ public class UserIntegrationTest extends BaseIntegrationTest {
         String password = "Strong@123";
         String accessToken = createUserAndAuthenticate(userName, password);
 
+        String emailTruocKhiSua =
+                userRepository.findByUserName(userName).orElseThrow().getEmail();
+
         UserInfoDTO updateMyInfoRequest = new UserInfoDTO();
         updateMyInfoRequest.setUserName(userName);
-        updateMyInfoRequest.setEmail(userName + ".updated@gmail.com");
         updateMyInfoRequest.setPhone(nextPhone());
         updateMyInfoRequest.setFirstName("Integration");
         updateMyInfoRequest.setLastName("AfterMyInfoUpdate");
@@ -254,13 +324,13 @@ public class UserIntegrationTest extends BaseIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.result.userName").value(userName))
-                .andExpect(jsonPath("$.result.email").value(updateMyInfoRequest.getEmail()))
                 .andExpect(jsonPath("$.result.phone").value(updateMyInfoRequest.getPhone()))
                 .andExpect(jsonPath("$.result.firstName").value(updateMyInfoRequest.getFirstName()))
                 .andExpect(jsonPath("$.result.lastName").value(updateMyInfoRequest.getLastName()));
 
         Users updatedUser = userRepository.findByUserName(userName).orElseThrow();
-        assertThat(updatedUser.getEmail()).isEqualTo(updateMyInfoRequest.getEmail());
+        // Email KHONG duoc doi qua endpoint nay - xem Javadoc cua UserInfoDTO (muc A1).
+        assertThat(updatedUser.getEmail()).isEqualTo(emailTruocKhiSua);
         assertThat(updatedUser.getPhone()).isEqualTo(updateMyInfoRequest.getPhone());
         assertThat(updatedUser.getFirstName()).isEqualTo(updateMyInfoRequest.getFirstName());
         assertThat(updatedUser.getLastName()).isEqualTo(updateMyInfoRequest.getLastName());
@@ -275,7 +345,6 @@ public class UserIntegrationTest extends BaseIntegrationTest {
 
         UserInfoDTO request = new UserInfoDTO();
         request.setUserName(userName);
-        request.setEmail(userName + "@gmail.com");
         request.setPhone("0111111111");
 
         mockMvc.perform(put("/indentity/users/me")
@@ -320,7 +389,10 @@ public class UserIntegrationTest extends BaseIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.result.userName").value(userName))
-                .andExpect(jsonPath("$.result.email").value(userName + "@gmail.com"));
+                // UserInfoDTO khong con field email, nen /users/me khong tra email nua.
+                // Neu muon nguoi dung xem duoc email cua chinh minh thi can mot DTO
+                // response rieng (chi doc), khong them email lai vao UserInfoDTO.
+                .andExpect(jsonPath("$.result.email").doesNotExist());
     }
 
     @Test

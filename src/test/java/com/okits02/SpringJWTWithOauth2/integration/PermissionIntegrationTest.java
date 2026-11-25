@@ -20,11 +20,11 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
-import com.okits02.SpringJWTWithOauth2.dto.PermissionDTO;
-import com.okits02.SpringJWTWithOauth2.dto.resquest.AuthenticationRequest;
-import com.okits02.SpringJWTWithOauth2.dto.resquest.UserRequest;
-import com.okits02.SpringJWTWithOauth2.entity.Permission;
-import com.okits02.SpringJWTWithOauth2.entity.Role;
+import com.okits02.SpringJWTWithOauth2.model.dto.PermissionDTO;
+import com.okits02.SpringJWTWithOauth2.model.dto.resquest.AuthenticationRequest;
+import com.okits02.SpringJWTWithOauth2.model.dto.resquest.UserRequest;
+import com.okits02.SpringJWTWithOauth2.model.entity.Permission;
+import com.okits02.SpringJWTWithOauth2.model.entity.Role;
 import com.okits02.SpringJWTWithOauth2.repository.PermissionRepository;
 import com.okits02.SpringJWTWithOauth2.repository.RoleRepository;
 

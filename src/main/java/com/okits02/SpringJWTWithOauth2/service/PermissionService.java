@@ -2,7 +2,7 @@ package com.okits02.SpringJWTWithOauth2.service;
 
 import java.util.List;
 
-import com.okits02.SpringJWTWithOauth2.dto.PermissionDTO;
+import com.okits02.SpringJWTWithOauth2.model.dto.PermissionDTO;
 
 public interface PermissionService {
     public PermissionDTO save(PermissionDTO request);

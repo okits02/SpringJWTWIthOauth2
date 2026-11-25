@@ -15,13 +15,13 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.okits02.SpringJWTWithOauth2.dto.PermissionDTO;
-import com.okits02.SpringJWTWithOauth2.dto.RoleDTO;
-import com.okits02.SpringJWTWithOauth2.entity.Permission;
-import com.okits02.SpringJWTWithOauth2.entity.Role;
 import com.okits02.SpringJWTWithOauth2.exception.AppException;
 import com.okits02.SpringJWTWithOauth2.exception.ErrorCode;
 import com.okits02.SpringJWTWithOauth2.mapper.RoleMapper;
+import com.okits02.SpringJWTWithOauth2.model.dto.PermissionDTO;
+import com.okits02.SpringJWTWithOauth2.model.dto.RoleDTO;
+import com.okits02.SpringJWTWithOauth2.model.entity.Permission;
+import com.okits02.SpringJWTWithOauth2.model.entity.Role;
 import com.okits02.SpringJWTWithOauth2.repository.PermissionRepository;
 import com.okits02.SpringJWTWithOauth2.repository.RoleRepository;
 import com.okits02.SpringJWTWithOauth2.service.impl.RoleServiceImpl;

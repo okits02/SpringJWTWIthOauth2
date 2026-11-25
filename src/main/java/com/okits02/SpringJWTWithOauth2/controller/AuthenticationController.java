@@ -5,14 +5,15 @@ import java.text.ParseException;
 import org.springframework.web.bind.annotation.*;
 
 import com.nimbusds.jose.JOSEException;
-import com.okits02.SpringJWTWithOauth2.dto.response.ApiResponse;
-import com.okits02.SpringJWTWithOauth2.dto.response.AuthenticationResponse;
-import com.okits02.SpringJWTWithOauth2.dto.response.IntrospectResponse;
-import com.okits02.SpringJWTWithOauth2.dto.resquest.AuthenticationRequest;
-import com.okits02.SpringJWTWithOauth2.dto.resquest.IntrospectRequest;
-import com.okits02.SpringJWTWithOauth2.dto.resquest.LogoutRequest;
-import com.okits02.SpringJWTWithOauth2.dto.resquest.RefreshTokenRequest;
+import com.okits02.SpringJWTWithOauth2.model.dto.response.ApiResponse;
+import com.okits02.SpringJWTWithOauth2.model.dto.response.AuthenticationResponse;
+import com.okits02.SpringJWTWithOauth2.model.dto.response.IntrospectResponse;
+import com.okits02.SpringJWTWithOauth2.model.dto.resquest.AuthenticationRequest;
+import com.okits02.SpringJWTWithOauth2.model.dto.resquest.IntrospectRequest;
+import com.okits02.SpringJWTWithOauth2.model.dto.resquest.LogoutRequest;
+import com.okits02.SpringJWTWithOauth2.model.dto.resquest.RefreshTokenRequest;
 import com.okits02.SpringJWTWithOauth2.service.AuthenticationService;
+import com.okits02.SpringJWTWithOauth2.service.JwtService;
 
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
@@ -27,13 +28,7 @@ import lombok.extern.slf4j.Slf4j;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class AuthenticationController {
     AuthenticationService authenticationService;
-
-    @PostMapping("/oauth2/google")
-    ApiResponse<AuthenticationResponse> oauth2Authentication(@RequestParam("code") String code) {
-        return ApiResponse.<AuthenticationResponse>builder()
-                .result(authenticationService.oauth2Authentication(code))
-                .build();
-    }
+    JwtService jwtService;
 
     @PostMapping("/login")
     ApiResponse<AuthenticationResponse> authenticate(@RequestBody @Valid AuthenticationRequest request) {
@@ -52,15 +47,14 @@ public class AuthenticationController {
     ApiResponse<IntrospectResponse> introspect(@RequestBody IntrospectRequest request)
             throws JOSEException, ParseException {
         return ApiResponse.<IntrospectResponse>builder()
-                .result(authenticationService.introSpect(request))
+                .result(jwtService.introSpect(request))
                 .build();
     }
 
     @PostMapping("/refresh-token")
-    ApiResponse<AuthenticationResponse> refreshToken(@RequestBody RefreshTokenRequest request)
-            throws ParseException, JOSEException {
+    ApiResponse<AuthenticationResponse> refreshToken(@RequestBody RefreshTokenRequest request) {
         return ApiResponse.<AuthenticationResponse>builder()
-                .result(authenticationService.refreshToken(request))
+                .result(jwtService.refreshToken(request))
                 .build();
     }
 }

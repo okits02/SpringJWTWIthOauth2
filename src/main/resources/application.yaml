@@ -17,13 +17,8 @@ spring:
   flyway:
     enabled: ${SPRING_FLYWAY_ENABLED:true}
     locations: classpath:db/migration
-    # false: dung lai voi loi ro rang khi schema da co bang nhung chua co
-    # flyway_schema_history. Neu de true, Flyway tu ghi mot dong baseline
-    # roi BO QUA migration ma khong canh bao gi.
     baseline-on-migrate: false
-    # So checksum tung file voi ban da chay; lech thi khong cho app start.
     validate-on-migrate: true
-    # false: tu choi migration co version nho hon version da chay.
     out-of-order: false
   jpa:
     hibernate:
@@ -36,7 +31,31 @@ spring:
       host: ${SPRING_DATA_REDIS_HOST:localhost}
       port: ${SPRING_DATA_REDIS_PORT:6379}
       password: ${SPRING_DATA_REDIS_PASSWORD:}
-      timeout: ${SPRING_DATA_REDIS_TIMEOUT:60000}
+      database: ${SPRING_DATA_REDIS_DATABASE:0}
+      # Don vi cua ca hai timeout la MILLISECOND (Duration khong co @DurationUnit
+      # thi Boot mac dinh ms).
+      #
+      # timeout = command timeout: cho bao lau mot lenh tra loi. Redis binh thuong
+      # tra loi trong vai tram micro giay, nen 2s la rat rong rai. Truoc day la
+      # 60000 - mot lenh treo giu thread Tomcat 60 giay, va 200 thread / 60s = chi
+      # 3.3 request/giay la het thread -> SAP CA SERVICE, ke ca endpoint khong
+      # dung Redis.
+      timeout: ${SPRING_DATA_REDIS_TIMEOUT:2000}
+      # connect-timeout = bat tay TCP, khac command timeout. Mac dinh Lettuce la
+      # 10 giay; Redis chet thi moi lan reconnect treo 10 giay.
+      connect-timeout: ${SPRING_DATA_REDIS_CONNECT_TIMEOUT:2000}
+      # Hien trong "CLIENT LIST" tren server. Khi nhieu service dung chung mot
+      # Redis, day la thu duy nhat cho biet connection nao cua ai.
+      client-name: identity-service
+      lettuce:
+        # Mac dinh 2 giay -> keo dai shutdown cua app ma khong duoc gi.
+        shutdown-timeout: ${SPRING_DATA_REDIS_SHUTDOWN_TIMEOUT:200}
+  cloud:
+    openfeign:
+      client:
+        config:
+          oauth2-google:
+            logger-level: FULL
   security:
     oauth2:
       resourceserver:
@@ -64,9 +83,14 @@ app:
     signerKey: ${JWT_SIGNER_KEY:8XhJGP0154kAnQuNfNTLozGf9ZegnFfISt88v4uq3uSIX6N4gyj5AtRhy8XxLK0Q}
     access-token-expiration: ${JWT_ACCESS_TOKEN_EXPIRATION:3600000}
     refresh-token-expiration: ${JWT_REFRESH_TOKEN_EXPIRATION:604800000}
+    # So thiet bi dang nhap cung luc toi da cho mot user (quyet dinh D3).
+    max-sessions-per-user: ${JWT_MAX_SESSIONS_PER_USER:5}
   oauth2:
     redirect-uri: ${OAUTH2_REDIRECT_URI:http://localhost:3000/authenticate}
 
+logging:
+  level:
+    com.okits02.SpringJWTWithOauth2.repository.Oauth2.GoogleClient: DEBUG
 
 springdoc:
   api-docs:

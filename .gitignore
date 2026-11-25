@@ -37,3 +37,25 @@ build/
 .env.local
 .env.*.local
 !.env.example
+
+### Local run profile ###
+# Cau hinh chay app tren host (localhost:3307, localhost:6379). Moi may
+# co the khac port nen khong commit; xem application-local.yaml.example.
+src/main/resources/application-local.yaml
+!src/main/resources/application-local.yaml.example
+
+### Tooling / local only ###
+.codegraph/
+.codex/
+.vscode/
+init/
+
+### Ghi chu noi bo, khong publish ###
+docs/
+
+### Maven wrapper ###
+# Ignore ca thu muc NHUNG giu lai maven-wrapper.properties: Jenkinsfile chay
+# ./mvnw, thieu file nay thi build tren clone moi va tren CI deu chet.
+.mvn/
+!.mvn/wrapper/
+!.mvn/wrapper/maven-wrapper.properties

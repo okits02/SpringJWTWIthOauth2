@@ -6,8 +6,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import com.okits02.SpringJWTWithOauth2.dto.PermissionDTO;
-import com.okits02.SpringJWTWithOauth2.dto.response.ApiResponse;
+import com.okits02.SpringJWTWithOauth2.model.dto.PermissionDTO;
+import com.okits02.SpringJWTWithOauth2.model.dto.response.ApiResponse;
 import com.okits02.SpringJWTWithOauth2.service.PermissionService;
 
 import jakarta.validation.Valid;

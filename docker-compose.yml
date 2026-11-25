@@ -21,7 +21,20 @@ services:
       - "${SPRING_DATA_REDIS_PORT:-6379}:6379"
     volumes:
       - redis_data:/data
-    command: redis-server --appendonly yes
+    # requirepass doc tu .env (docker compose tu noi suy ${...} tu file do).
+    # Thieu bien -> requirepass rong -> Redis mo toang; nen .env.example ghi ro
+    # day la bien BAT BUOC.
+    command: >
+      redis-server
+      --appendonly yes
+      --requirepass ${SPRING_DATA_REDIS_PASSWORD:?SPRING_DATA_REDIS_PASSWORD chua duoc dat trong .env}
+      --maxmemory ${REDIS_MAXMEMORY:-512mb}
+      --maxmemory-policy noeviction
+    environment:
+      # redis-cli tu doc bien nay, nho vay "docker exec redis redis-cli ping"
+      # van chay duoc ma khong phai go -a (va khong de password lai trong
+      # shell history cua container).
+      REDISCLI_AUTH: ${SPRING_DATA_REDIS_PASSWORD}
     networks:
       - identity-network
 

@@ -5,13 +5,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import com.okits02.SpringJWTWithOauth2.dto.ChangePassDTO;
-import com.okits02.SpringJWTWithOauth2.dto.UserInfoDTO;
-import com.okits02.SpringJWTWithOauth2.dto.response.ApiResponse;
-import com.okits02.SpringJWTWithOauth2.dto.response.PageResponse;
-import com.okits02.SpringJWTWithOauth2.dto.response.UserResponse;
-import com.okits02.SpringJWTWithOauth2.dto.resquest.UserRequest;
-import com.okits02.SpringJWTWithOauth2.dto.resquest.UserUpdateRequest;
+import com.okits02.SpringJWTWithOauth2.model.dto.ChangePassDTO;
+import com.okits02.SpringJWTWithOauth2.model.dto.UserInfoDTO;
+import com.okits02.SpringJWTWithOauth2.model.dto.response.ApiResponse;
+import com.okits02.SpringJWTWithOauth2.model.dto.response.PageResponse;
+import com.okits02.SpringJWTWithOauth2.model.dto.response.UserResponse;
+import com.okits02.SpringJWTWithOauth2.model.dto.resquest.UserRequest;
+import com.okits02.SpringJWTWithOauth2.model.dto.resquest.UserUpdateRequest;
+import com.okits02.SpringJWTWithOauth2.service.AuthenticationService;
 import com.okits02.SpringJWTWithOauth2.service.UserService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -28,6 +29,9 @@ import lombok.experimental.FieldDefaults;
 @Tag(name = "User Controller", description = "API for user-related operation, ")
 public class UserController {
     UserService userService;
+
+    // Doi mat khau thuoc trach nhiem xac thuc, khong phai quan ly profile.
+    AuthenticationService authenticationService;
 
     @Operation(summary = "Register user")
     @PreAuthorize("hasAnyAuthority('ALL', 'USER_CREATE', 'PROFILE_POST')")
@@ -60,7 +64,7 @@ public class UserController {
     @PreAuthorize("hasAnyAuthority('ALL', 'USER_UPDATE', 'PROFILE_UPDATE')")
     @PutMapping("/me/password")
     ApiResponse<Void> changePassword(@RequestBody @Valid ChangePassDTO request) {
-        userService.changePassword(request);
+        authenticationService.changePassword(request);
         return ApiResponse.<Void>builder()
                 .message("Change password successfully!")
                 .build();

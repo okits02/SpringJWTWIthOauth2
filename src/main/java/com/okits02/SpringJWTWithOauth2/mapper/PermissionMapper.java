@@ -1,16 +1,40 @@
 package com.okits02.SpringJWTWithOauth2.mapper;
 
-import org.mapstruct.Mapper;
-import org.mapstruct.MappingTarget;
+import org.springframework.stereotype.Component;
 
-import com.okits02.SpringJWTWithOauth2.dto.PermissionDTO;
-import com.okits02.SpringJWTWithOauth2.entity.Permission;
+import com.okits02.SpringJWTWithOauth2.model.dto.PermissionDTO;
+import com.okits02.SpringJWTWithOauth2.model.entity.Permission;
 
-@Mapper(componentModel = "spring")
-public interface PermissionMapper {
-    PermissionDTO toPermissionDTO(Permission permission);
+@Component
+public class PermissionMapper {
 
-    Permission toPermission(PermissionDTO permissionDTO);
+    public PermissionDTO toPermissionDTO(Permission permission) {
+        if (permission == null) return null;
 
-    void updatePermission(@MappingTarget Permission permission, PermissionDTO permissionDTO);
+        return PermissionDTO.builder()
+                .name(permission.getName())
+                .description(permission.getDescription())
+                .build();
+    }
+
+    public Permission toPermission(PermissionDTO permissionDTO) {
+        if (permissionDTO == null) return null;
+
+        return Permission.builder()
+                .name(trim(permissionDTO.getName()))
+                .description(trim(permissionDTO.getDescription()))
+                .build();
+    }
+
+    public void updatePermission(Permission permission, PermissionDTO permissionDTO) {
+        if (permission == null || permissionDTO == null) return;
+
+        if (permissionDTO.getDescription() != null) {
+            permission.setDescription(trim(permissionDTO.getDescription()));
+        }
+    }
+
+    private String trim(String value) {
+        return value == null ? null : value.trim();
+    }
 }

@@ -4,7 +4,7 @@ import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-import com.okits02.SpringJWTWithOauth2.dto.GoogleUserDTO;
+import com.okits02.SpringJWTWithOauth2.model.dto.GoogleUserDTO;
 
 @FeignClient(name = "google-userinfo", url = "https://www.googleapis.com")
 public interface GoogleUserInfo {

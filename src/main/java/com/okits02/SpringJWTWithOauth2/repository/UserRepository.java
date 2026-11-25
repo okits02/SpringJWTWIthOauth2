@@ -8,11 +8,14 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import com.okits02.SpringJWTWithOauth2.entity.Users;
+import com.okits02.SpringJWTWithOauth2.model.entity.Users;
 import com.okits02.SpringJWTWithOauth2.projection.UserSummaryProjection;
 
 public interface UserRepository extends JpaRepository<Users, String> {
+
     boolean existsByUserName(String username);
+
+    boolean existsByEmail(String email);
 
     Optional<Users> findByUserName(String username);
 

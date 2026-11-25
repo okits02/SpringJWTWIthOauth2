@@ -24,11 +24,11 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.okits02.SpringJWTWithOauth2.controller.RoleController;
-import com.okits02.SpringJWTWithOauth2.dto.PermissionDTO;
-import com.okits02.SpringJWTWithOauth2.dto.RoleDTO;
-import com.okits02.SpringJWTWithOauth2.dto.resquest.RolePermissionRequest;
 import com.okits02.SpringJWTWithOauth2.exception.AppException;
 import com.okits02.SpringJWTWithOauth2.exception.ErrorCode;
+import com.okits02.SpringJWTWithOauth2.model.dto.PermissionDTO;
+import com.okits02.SpringJWTWithOauth2.model.dto.RoleDTO;
+import com.okits02.SpringJWTWithOauth2.model.dto.resquest.RolePermissionRequest;
 import com.okits02.SpringJWTWithOauth2.service.RoleService;
 
 import tools.jackson.databind.ObjectMapper;
@@ -212,7 +212,7 @@ class RoleControllerTest {
         when(roleService.getAllRoles()).thenThrow(new RuntimeException("cache unavailable"));
 
         mockMvc.perform(get("/roles"))
-                .andExpect(status().isBadRequest())
+                .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.code").value(ErrorCode.UNCATEGORIZED_EXCEPTION.getCode()))
                 .andExpect(jsonPath("$.message").value(ErrorCode.UNCATEGORIZED_EXCEPTION.getMessage()));
 

@@ -4,11 +4,11 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
-import com.okits02.SpringJWTWithOauth2.dto.PermissionDTO;
-import com.okits02.SpringJWTWithOauth2.entity.Permission;
 import com.okits02.SpringJWTWithOauth2.exception.AppException;
 import com.okits02.SpringJWTWithOauth2.exception.ErrorCode;
 import com.okits02.SpringJWTWithOauth2.mapper.PermissionMapper;
+import com.okits02.SpringJWTWithOauth2.model.dto.PermissionDTO;
+import com.okits02.SpringJWTWithOauth2.model.entity.Permission;
 import com.okits02.SpringJWTWithOauth2.repository.PermissionRepository;
 import com.okits02.SpringJWTWithOauth2.service.PermissionService;
 

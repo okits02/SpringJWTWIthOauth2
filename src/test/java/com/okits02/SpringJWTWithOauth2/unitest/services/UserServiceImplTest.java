@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -29,17 +28,16 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.okits02.SpringJWTWithOauth2.constant.PredefinedRole;
-import com.okits02.SpringJWTWithOauth2.dto.ChangePassDTO;
-import com.okits02.SpringJWTWithOauth2.dto.RoleDTO;
-import com.okits02.SpringJWTWithOauth2.dto.UserInfoDTO;
-import com.okits02.SpringJWTWithOauth2.dto.response.UserResponse;
-import com.okits02.SpringJWTWithOauth2.dto.resquest.UserRequest;
-import com.okits02.SpringJWTWithOauth2.dto.resquest.UserUpdateRequest;
-import com.okits02.SpringJWTWithOauth2.entity.Role;
-import com.okits02.SpringJWTWithOauth2.entity.Users;
 import com.okits02.SpringJWTWithOauth2.exception.AppException;
 import com.okits02.SpringJWTWithOauth2.exception.ErrorCode;
-import com.okits02.SpringJWTWithOauth2.mapper.UserMapper;
+import com.okits02.SpringJWTWithOauth2.mapper.UsersMapper;
+import com.okits02.SpringJWTWithOauth2.model.dto.RoleDTO;
+import com.okits02.SpringJWTWithOauth2.model.dto.UserInfoDTO;
+import com.okits02.SpringJWTWithOauth2.model.dto.response.UserResponse;
+import com.okits02.SpringJWTWithOauth2.model.dto.resquest.UserRequest;
+import com.okits02.SpringJWTWithOauth2.model.dto.resquest.UserUpdateRequest;
+import com.okits02.SpringJWTWithOauth2.model.entity.Role;
+import com.okits02.SpringJWTWithOauth2.model.entity.Users;
 import com.okits02.SpringJWTWithOauth2.repository.RoleRepository;
 import com.okits02.SpringJWTWithOauth2.repository.UserRepository;
 import com.okits02.SpringJWTWithOauth2.service.impl.UserServiceImpl;
@@ -54,7 +52,7 @@ class UserServiceImplTest {
     private RoleRepository roleRepository;
 
     @Mock
-    private UserMapper userMapper;
+    private UsersMapper usersMapper;
 
     @Mock
     private PasswordEncoder passwordEncoder;
@@ -68,22 +66,21 @@ class UserServiceImplTest {
     }
 
     @Test
-    void save_whenUserExists_throwsUserExists() {
+    void save_whenUserExists_propagatesDataIntegrityViolation() {
         UserRequest request = buildUserRequest("alice01", "Strong1!");
         Users newUser = Users.builder().userName("alice01").build();
         Role userRole = Role.builder().name(PredefinedRole.ROLE_USER).build();
 
-        when(userMapper.toUser(request)).thenReturn(newUser);
+        when(usersMapper.toEntity(request)).thenReturn(newUser);
         when(passwordEncoder.encode("Strong1!")).thenReturn("encoded-password");
         when(roleRepository.findById(PredefinedRole.ROLE_USER)).thenReturn(Optional.of(userRole));
         // unique constraint o DB la thu chan trung, khong con pre-check findByUserName
         when(userRepository.save(any(Users.class)))
                 .thenThrow(new DataIntegrityViolationException("Duplicate entry for key 'uk_users_user_name'"));
 
-        assertThatThrownBy(() -> userService.save(request))
-                .isInstanceOf(AppException.class)
-                .extracting(ex -> ((AppException) ex).getErrorCode())
-                .isEqualTo(ErrorCode.USER_EXISTS);
+        // Service KHONG con chuyen doi exception nua: GlobalExceptionHandler doc ten
+        // constraint tu lop Hibernate ben trong nen phan biet duoc trung cot nao.
+        assertThatThrownBy(() -> userService.save(request)).isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
@@ -93,11 +90,11 @@ class UserServiceImplTest {
         Role userRole = Role.builder().name(PredefinedRole.ROLE_USER).build();
         UserResponse expected = UserResponse.builder().userName("alice01").build();
 
-        when(userMapper.toUser(request)).thenReturn(newUser);
+        when(usersMapper.toEntity(request)).thenReturn(newUser);
         when(passwordEncoder.encode("Strong1!")).thenReturn("encoded-password");
         when(roleRepository.findById(PredefinedRole.ROLE_USER)).thenReturn(Optional.of(userRole));
         when(userRepository.save(any(Users.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(userMapper.toUserResponse(any(Users.class))).thenReturn(expected);
+        when(usersMapper.toResponse(any(Users.class))).thenReturn(expected);
 
         UserResponse result = userService.save(request);
 
@@ -129,12 +126,12 @@ class UserServiceImplTest {
         when(userRepository.findByUserName("alice01")).thenReturn(Optional.of(user));
         when(roleRepository.findAllById(List.of("ADMIN"))).thenReturn(List.of(adminRole));
         when(userRepository.save(user)).thenReturn(user);
-        when(userMapper.toUserResponse(user)).thenReturn(expected);
+        when(usersMapper.toResponse(user)).thenReturn(expected);
 
         UserResponse result = userService.updateUser("alice01", request);
 
         assertThat(result).isEqualTo(expected);
-        verify(userMapper).updateUsers(user, request);
+        verify(usersMapper).updateEntity(user, request);
         assertThat(user.getRoles()).containsExactly(adminRole);
     }
 
@@ -159,12 +156,12 @@ class UserServiceImplTest {
 
         when(userRepository.findByUserName("alice01")).thenReturn(Optional.of(user));
         when(userRepository.save(user)).thenReturn(user);
-        when(userMapper.toUserResponse(user)).thenReturn(expected);
+        when(usersMapper.toResponse(user)).thenReturn(expected);
 
         UserResponse result = userService.updateMyInfo(infoDTO);
 
         assertThat(result).isEqualTo(expected);
-        verify(userMapper).updateMyInfo(user, infoDTO);
+        verify(usersMapper).updateMyInfo(user, infoDTO);
     }
 
     @Test
@@ -174,7 +171,7 @@ class UserServiceImplTest {
         UserInfoDTO expected = buildUserInfoDTO("alice01");
 
         when(userRepository.findByUserName("alice01")).thenReturn(Optional.of(user));
-        when(userMapper.toUserInfoDTO(user)).thenReturn(expected);
+        when(usersMapper.toUserInfoDTO(user)).thenReturn(expected);
 
         UserInfoDTO result = userService.getMyInfo();
 
@@ -197,7 +194,7 @@ class UserServiceImplTest {
         UserResponse expected = UserResponse.builder().userName("alice01").build();
 
         when(userRepository.findById("u1")).thenReturn(Optional.of(user));
-        when(userMapper.toUserResponse(user)).thenReturn(expected);
+        when(usersMapper.toResponse(user)).thenReturn(expected);
 
         UserResponse result = userService.getById("u1");
 
@@ -211,26 +208,15 @@ class UserServiceImplTest {
         Page<Users> userPage = new PageImpl<>(List.of(u1, u2), PageRequest.of(0, 2), 2);
 
         when(userRepository.findAll(eq(PageRequest.of(0, 2)))).thenReturn(userPage);
-        when(userMapper.toUserResponse(u1))
+        when(usersMapper.toResponse(u1))
                 .thenReturn(UserResponse.builder().userName("alice01").build());
-        when(userMapper.toUserResponse(u2))
+        when(usersMapper.toResponse(u2))
                 .thenReturn(UserResponse.builder().userName("bob02").build());
 
         Page<UserResponse> result = userService.getAll(0, 2);
 
         assertThat(result.getContent()).extracting(UserResponse::getUserName).containsExactly("alice01", "bob02");
         assertThat(result.getTotalElements()).isEqualTo(2);
-    }
-
-    @Test
-    void changePassword_currentImplementationIsNoOp() {
-        ChangePassDTO request =
-                ChangePassDTO.builder().oldPassword("old").newPassword("new").build();
-
-        // Stub chua implement: khong nem, cung khong cham vao repository.
-        userService.changePassword(request);
-
-        verifyNoInteractions(userRepository);
     }
 
     private void setAuthentication(String username) {
@@ -260,7 +246,6 @@ class UserServiceImplTest {
     private UserInfoDTO buildUserInfoDTO(String username) {
         UserInfoDTO dto = new UserInfoDTO();
         dto.setUserName(username);
-        dto.setEmail(username + "@gmail.com");
         dto.setPhone("0968623160");
         return dto;
     }

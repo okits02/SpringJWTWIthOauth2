@@ -10,9 +10,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.okits02.SpringJWTWithOauth2.constant.PredefinedPermission;
 import com.okits02.SpringJWTWithOauth2.constant.PredefinedRole;
-import com.okits02.SpringJWTWithOauth2.entity.Permission;
-import com.okits02.SpringJWTWithOauth2.entity.Role;
-import com.okits02.SpringJWTWithOauth2.entity.Users;
+import com.okits02.SpringJWTWithOauth2.model.entity.Permission;
+import com.okits02.SpringJWTWithOauth2.model.entity.Role;
+import com.okits02.SpringJWTWithOauth2.model.entity.Users;
 import com.okits02.SpringJWTWithOauth2.repository.PermissionRepository;
 import com.okits02.SpringJWTWithOauth2.repository.RoleRepository;
 import com.okits02.SpringJWTWithOauth2.repository.UserRepository;
